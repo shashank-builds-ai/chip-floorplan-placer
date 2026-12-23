@@ -10,6 +10,15 @@ seeded synthetic netlists.
 from .baselines import greedy_placement, random_placement, shelf_placement
 from .benchmark import BenchmarkRow, format_benchmark, run_benchmark
 from .congestion import CongestionGrid, congestion_grid
+from .export import (
+    CriticalNet,
+    critical_nets,
+    placement_from_dict,
+    placement_from_json,
+    placement_to_dict,
+    placement_to_json,
+    placement_to_svg,
+)
 from .generator import (
     generate_chain_netlist,
     generate_clustered_netlist,
@@ -44,6 +53,7 @@ __all__ = [
     "PlacementResult",
     "SimulatedAnnealingPlacer",
     "congestion_grid",
+    "CriticalNet",
     "default_overlap_weight",
     "evaluate",
     "format_benchmark",
@@ -59,4 +69,10 @@ __all__ = [
     "shelf_placement",
     "total_hpwl",
     "total_overlap_area",
+    "critical_nets",
+    "placement_from_dict",
+    "placement_from_json",
+    "placement_to_dict",
+    "placement_to_json",
+    "placement_to_svg",
 ]

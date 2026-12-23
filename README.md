@@ -71,7 +71,10 @@ instead of O(all nets + all block pairs).
 - **Synthetic generators** — clustered (latent structure to discover),
   uniform-random, and chain netlists; seeded and deterministic, with
   optional fixed I/O pads on the die perimeter.
-- **CLI + benchmark harness**, 44 tests, CI on Python 3.11/3.12.
+- **Placement export + critical nets** — versioned JSON snapshots
+  (validated on load against the netlist), standalone SVG floorplan
+  rendering, and nets ranked by HPWL contribution.
+- **CLI + benchmark harness**, 52 tests, CI on Python 3.11/3.12.
 
 ## How it works
 
@@ -116,7 +119,7 @@ pip install -e ".[dev]"
 chip-floorplan-placer demo          # one synthetic netlist, end to end
 chip-floorplan-placer benchmark     # SA vs random/greedy at 30/60/120 blocks
 python examples/quickstart.py       # same flow through the Python API
-python -m pytest                    # 44 tests
+python -m pytest                    # 52 tests
 ```
 
 Python API:
@@ -179,11 +182,42 @@ src/chip_floorplan/
   congestion.py  routing-demand grid, overflow, ASCII heatmap
   generator.py   seeded synthetic netlists (clustered / random / chain)
   metrics.py     PlacementMetrics, overlap pairs
+  export.py      JSON snapshots, SVG rendering, critical-net ranking
   benchmark.py   SA vs baselines + runtime scaling
   cli.py         chip-floorplan-placer demo|benchmark
-tests/           44 tests (model, incremental property tests, placer,
+tests/           52 tests (model, incremental property tests, placer,
                  congestion, benchmark, CLI)
 examples/        quickstart.py, benchmark.py
+```
+
+## Placement export, SVG rendering, and critical nets
+
+A placement can now leave the process: `placement_to_json` writes a
+versioned snapshot (outline, positions/orientations, HPWL/overlap at
+save time) that `placement_from_json` re-validates against the netlist
+— a snapshot from a different design raises instead of silently
+misplacing blocks. `placement_to_svg` renders a standalone SVG
+floorplan (fixed blocks amber, movable blue, dashed net bounding
+boxes, HPWL/legality caption; no plotting dependency).
+`critical_nets` ranks nets by HPWL contribution, the first place to
+look when wirelength disappoints.
+
+```python
+from chip_floorplan import (
+    critical_nets, generate_clustered_netlist, greedy_placement,
+    legalize, placement_from_json, placement_to_json, placement_to_svg,
+)
+
+netlist = generate_clustered_netlist(num_blocks=30, seed=42, fixed_blocks=4)
+placement = legalize(netlist, greedy_placement(netlist, seed=42))
+
+for net in critical_nets(netlist, placement, top=3):
+    print(net.net_id, round(net.hpwl, 1), f"{net.share:.1%} of HPWL")
+# N19 122.4 2.4% of HPWL  (synthetic netlist; shares are diffuse here)
+
+open("floorplan.svg", "w").write(placement_to_svg(netlist, placement))
+snapshot = placement_to_json(netlist, placement)
+assert placement_from_json(netlist, snapshot).positions == placement.positions
 ```
 
 ## Limitations
